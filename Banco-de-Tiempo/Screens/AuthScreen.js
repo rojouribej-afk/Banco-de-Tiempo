@@ -51,7 +51,7 @@ export const RegisterScreen = ({ navigation }) => {
   );
 };
 
-export const LoginScreen = ({ navigation }) => (
+export const LoginScreen = () => (
   <SafeAreaView style={styles.safe}>
     <View style={styles.header}>
       <Text style={styles.headerTitle}>Banco de Tiempo y Talento</Text>
@@ -61,18 +61,18 @@ export const LoginScreen = ({ navigation }) => (
       <Text style={styles.subtitle}>Intercambia tu tiempo, no tu dinero.</Text>
 
       <Text style={styles.label}>Usuario (correo)</Text>
-      <TextInput style={styles.input} placeholder="ana@correo.com" placeholderTextColor="#94A3B8" />
+      <TextInput style={styles.input} placeholder="ana@correo.com" placeholderTextColor="#94A3B8" editable={false} />
 
       <Text style={styles.label}>Contraseña</Text>
-      <TextInput style={styles.input} placeholder="••••••••" secureTextEntry placeholderTextColor="#94A3B8" />
+      <TextInput style={styles.input} placeholder="••••••••" secureTextEntry placeholderTextColor="#94A3B8" editable={false} />
 
-      <TouchableOpacity style={styles.btnPrimary} onPress={() => navigation?.navigate('Home')}>
+      <View style={styles.btnPrimary}>
         <Text style={styles.btnPrimaryText}>Entrar</Text>
-      </TouchableOpacity>
+      </View>
 
-      <TouchableOpacity style={styles.btnOutline} onPress={() => navigation?.navigate('Register')}>
+      <View style={styles.btnOutline}>
         <Text style={styles.btnOutlineText}>Crear cuenta</Text>
-      </TouchableOpacity>
+      </View>
 
       <Text style={styles.footerNote}>Clientes y administradores entran aquí.</Text>
     </View>

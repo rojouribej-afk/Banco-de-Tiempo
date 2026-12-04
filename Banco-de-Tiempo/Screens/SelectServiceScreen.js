@@ -3,14 +3,15 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
 import { COLORS } from './theme';
 
-export const SelectServiceScreen = ({ navigation }) => {
+export const SERVICES = [
+  { id: 1, title: 'Clases de guitarra', author: 'Luis M.', rating: '4.9', duration: '1 h' },
+  { id: 2, title: 'Reparar laptop', author: 'Gael P.', rating: '4.6', duration: '2 h' },
+  { id: 3, title: 'Pan casero', author: 'Aida H.', rating: '5.0', duration: '1 h' },
+  { id: 4, title: 'Diseño de carteles', author: 'Karen S.', rating: '4.7', duration: '1.5 h' },
+];
+
+export const SelectServiceScreen = ({ setScreen, favoritedServiceIds, onToggleFavorite }) => {
   const [selectedTag, setSelectedTag] = useState('Todas');
-  const services = [
-    { id: 1, title: 'Clases de guitarra', author: 'Luis M.', rating: '4.9', duration: '1 h', fav: false },
-    { id: 2, title: 'Reparar laptop', author: 'Gael P.', rating: '4.6', duration: '2 h', fav: false },
-    { id: 3, title: 'Pan casero', author: 'Aida H.', rating: '5.0', duration: '1 h', fav: true },
-    { id: 4, title: 'Diseño de carteles', author: 'Karen S.', rating: '4.7', duration: '1.5 h', fav: false },
-  ];
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -35,19 +36,27 @@ export const SelectServiceScreen = ({ navigation }) => {
         </View>
 
         {/* Lista de servicios */}
-        {services.map((item) => (
-          <TouchableOpacity 
-            key={item.id} 
-            style={styles.serviceCard}
-            onPress={() => navigation?.navigate('PedirServicio')}
-          >
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={{ fontSize: 16 }}>{item.fav ? '💙' : '🤍'}</Text>
+        {SERVICES.map((item) => {
+          const isFavorite = favoritedServiceIds.includes(item.id);
+          return (
+            <View key={item.id} style={styles.serviceCard}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <TouchableOpacity
+                  onPress={() => onToggleFavorite(item.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={isFavorite ? `Quitar ${item.title} de favoritos` : `Agregar ${item.title} a favoritos`}
+                >
+                  <Text style={[styles.favoriteIcon, isFavorite && styles.favoriteActive]}>{isFavorite ? '♥' : '♡'}</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.cardSubtitle}>{item.author} · ★ {item.rating} · {item.duration}</Text>
+              <TouchableOpacity style={styles.requestButton} onPress={() => setScreen('RequestService')}>
+                <Text style={styles.requestButtonText}>Solicitar servicio</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.cardSubtitle}>{item.author} · ★ {item.rating} · {item.duration}</Text>
-          </TouchableOpacity>
-        ))}
+          );
+        })}
       </ScrollView>
     </SafeAreaView>
   );
@@ -68,4 +77,8 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
   cardSubtitle: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },
+  favoriteIcon: { fontSize: 22, color: COLORS.textMuted },
+  favoriteActive: { color: COLORS.wine },
+  requestButton: { alignSelf: 'flex-start', marginTop: 10, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: COLORS.cardBg, borderRadius: 6 },
+  requestButtonText: { color: COLORS.navy, fontSize: 11, fontWeight: '700' },
 });

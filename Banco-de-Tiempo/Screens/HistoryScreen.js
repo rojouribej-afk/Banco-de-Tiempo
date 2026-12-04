@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
 import { COLORS } from './theme';
 
-export const HistoryScreen = () => {
+export const HistoryScreen = ({ setScreen }) => {
   const [tab, setTab] = useState('Completados');
 
   return (
@@ -19,7 +19,13 @@ export const HistoryScreen = () => {
             <TouchableOpacity 
               key={item} 
               style={[styles.tabBtn, tab === item && styles.tabBtnActive]}
-              onPress={() => setTab(item)}
+              onPress={() => {
+                if (item === 'Favoritos') {
+                  setScreen('Favorites');
+                } else {
+                  setTab(item);
+                }
+              }}
             >
               <Text style={[styles.tabText, tab === item && styles.tabTextActive]}>{item}</Text>
             </TouchableOpacity>

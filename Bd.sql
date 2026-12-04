@@ -27,6 +27,7 @@ CREATE TABLE usuario (
     nombre      VARCHAR(100) NOT NULL,
     correo      VARCHAR(100) NOT NULL,                          -- RN-001
     telefono    VARCHAR(20)  NULL,
+    biografia   TEXT         NULL,
     contrasena  VARCHAR(255) NOT NULL,                          -- cifrada; mínimo 8 caracteres validado en la app (RN-002)
     estado      BOOLEAN      NOT NULL DEFAULT 1,                -- baja lógica (RN-005)
     CONSTRAINT pk_usuario        PRIMARY KEY (id_usuario),
@@ -456,3 +457,4 @@ START TRANSACTION;
   INSERT INTO movimiento_credito (id_usuario, id_intercambio, tipo, cantidad) VALUES (5, 4, 'DEVOLUCION', 2);
   SELECT id_usuario, SUM(cantidad) AS saldo FROM movimiento_credito WHERE id_usuario = 5 GROUP BY id_usuario;
 ROLLBACK;
+

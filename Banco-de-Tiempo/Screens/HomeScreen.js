@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView } from 'react-native';
 import { COLORS } from './theme';
 
-export const HomeScreen = ({ navigation }) => {
+export const HomeScreen = ({ setScreen, profile, reputation = '4.8' }) => {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
@@ -11,7 +11,7 @@ export const HomeScreen = ({ navigation }) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.welcome}>Hola, Ana</Text>
+        <Text style={styles.welcome}>Hola, {profile.name.split(' ')[0]}</Text>
 
         {/* Métricas */}
         <View style={styles.metricsRow}>
@@ -20,7 +20,7 @@ export const HomeScreen = ({ navigation }) => {
             <Text style={styles.metricLabel}>Créditos</Text>
           </View>
           <View style={styles.metricCard}>
-            <Text style={styles.metricValue}>4.8</Text>
+            <Text style={styles.metricValue}>{reputation}</Text>
             <Text style={styles.metricLabel}>Reputación</Text>
           </View>
           <View style={styles.metricCard}>
@@ -30,19 +30,29 @@ export const HomeScreen = ({ navigation }) => {
         </View>
 
         {/* Botones de acción principal */}
-        <TouchableOpacity style={styles.actionCard} onPress={() => navigation?.navigate('Brindar')}>
+        <TouchableOpacity style={styles.actionCard} onPress={() => setScreen('ProvideService')}>
           <Text style={styles.actionTitle}>Brindar servicio</Text>
           <Text style={styles.actionDesc}>Sube, imparte y cobra</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionCard} onPress={() => navigation?.navigate('Solicitar')}>
+        <TouchableOpacity style={styles.actionCard} onPress={() => setScreen('RequestService')}>
           <Text style={styles.actionTitle}>Solicitar servicio</Text>
           <Text style={styles.actionDesc}>Selecciona, pide, paga y califica</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionCard} onPress={() => navigation?.navigate('Cobrar')}>
+        <TouchableOpacity style={styles.actionCard} onPress={() => setScreen('History')}>
           <Text style={styles.actionTitle}>Historial</Text>
           <Text style={styles.actionDesc}>Completados, incompletos y favoritos</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionCard} onPress={() => setScreen('Favorites')}>
+          <Text style={styles.actionTitle}>Mis favoritos</Text>
+          <Text style={styles.actionDesc}>Consulta y solicita servicios guardados</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionCard} onPress={() => setScreen('Profile')}>
+          <Text style={styles.actionTitle}>Editar mi perfil</Text>
+          <Text style={styles.actionDesc}>Actualiza tus datos y habilidades</Text>
         </TouchableOpacity>
 
         {/* Próximo intercambio */}
