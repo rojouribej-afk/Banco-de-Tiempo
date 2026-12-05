@@ -1,0 +1,135 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  confirmarPagoServicio,
+  obtenerDetalleIntercambio,
+  reportarIntercambio,
+} from '../../services/intercambiosService';
+import { COLORS } from './theme';
+
+export function PayServiceScreen() {
+  const { id_intercambio } = useLocalSearchParams();
+  const [detalle, setDetalle] = useState(null);
+
+  useEffect(() => {
+    obtenerDetalleIntercambio(id_intercambio).then(setDetalle);
+  }, [id_intercambio]);
+
+  const manejarPago = async () => {
+    const res = await confirmarPagoServicio(id_intercambio);
+    if (!res.ok) {
+      Alert.alert('Error', res.error);
+      return;
+    }
+    router.replace({
+      pathname: '/calificar',
+      params: { id_intercambio },
+    });
+  };
+
+  const manejarReporte = async () => {
+    await reportarIntercambio(id_intercambio);
+    Alert.alert('Reporte enviado', 'El intercambio pasó a revisión administrativa.');
+    router.dismissAll();
+  };
+
+  if (!detalle) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.container}>
+          <Text style={styles.helperText}>Cargando intercambio...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.container}>
+        <Text style={styles.title}>Confirma y paga</Text>
+
+        <View style={styles.userRow}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{detalle.vendedor_nombre[0]}</Text>
+          </View>
+          <View>
+            <Text style={styles.userName}>{detalle.vendedor_nombre}</Text>
+            <Text style={styles.userRole}>Marcó el servicio como {detalle.estado}</Text>
+          </View>
+        </View>
+
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Servicio</Text>
+          <Text style={styles.detailValue}>{detalle.servicio_nombre}</Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Duración</Text>
+          <Text style={styles.detailValue}>{detalle.horas} horas</Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Créditos retenidos</Text>
+          <Text style={styles.detailValue}>{detalle.horas}</Text>
+        </View>
+
+        <Text style={styles.helperText}>
+          Al pagar, los créditos pasan a {detalle.vendedor_nombre}.
+        </Text>
+
+        <TouchableOpacity style={styles.btnPrimary} onPress={manejarPago}>
+          <Text style={styles.btnPrimaryText}>Pagar {detalle.horas} créditos</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.btnOutline} onPress={manejarReporte}>
+          <Text style={styles.btnOutlineText}>Reportar un problema</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: COLORS.white },
+  container: { padding: 22, flex: 1 },
+  title: { fontSize: 18, fontWeight: '800', color: COLORS.navy, marginBottom: 14 },
+  userRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.navy,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: { color: COLORS.white, fontWeight: '800', fontSize: 16 },
+  userName: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  userRole: { fontSize: 11, color: COLORS.textMuted },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  detailLabel: { fontSize: 12, color: COLORS.textMuted },
+  detailValue: { fontSize: 12, fontWeight: '600', color: COLORS.textDark },
+  helperText: { fontSize: 11, color: COLORS.textMuted, marginVertical: 18 },
+  btnPrimary: { backgroundColor: COLORS.wine, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  btnPrimaryText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+  btnOutline: {
+    borderWidth: 1.5,
+    borderColor: COLORS.navy,
+    paddingVertical: 11,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  btnOutlineText: { color: COLORS.navy, fontSize: 13, fontWeight: '700' },
+});
