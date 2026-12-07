@@ -4,7 +4,7 @@
     "slug": "banco-de-tiempo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icono.png",
     "userInterfaceStyle": "light",
     "scheme": "bancodetiempo",
     "ios": {
@@ -21,32 +21,28 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      [
-        "expo-router",
-        {
-          "headers": {
-            "Cross-Origin-Embedder-Policy": "credentialless",
-            "Cross-Origin-Opener-Policy": "same-origin"
-          }
-        }
-      ],
+      "expo-router",
       "expo-font",
       "expo-sqlite",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#0D253F",
-          "image": "./assets/splash-icon.png"
-        }
-      ],
-      "expo-sharing"
+        ["expo-splash-screen", {
+    "backgroundColor": "#0D253F", 
+    "image": "./assets/icono.png"
+  }]
     ],
     "extra": {
       "router": {
         "asyncRoutes": {
           "web": true
+        },
+        "headers": {
+          "Cross-Origin-Embedder-Policy": "credentialless",
+          "Cross-Origin-Opener-Policy": "same-origin"
         }
+      },
+      "eas": {
+        "projectId": "094833e7-69b3-4cea-9832-9f9fc66ee04f"
       }
-    }
+    },
+    "owner": "gsusrojo"
   }
 }
