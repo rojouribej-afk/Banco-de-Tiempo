@@ -1,8 +1,8 @@
 import * as SQLite from 'expo-sqlite';
+import { hashPassword, isHashedPassword } from './security';
 
 let dbPromise = null;
 
-// Esquema SQLite adaptado de Bd.sql (12 tablas normalizadas en 3FN)
 const SCHEMA_SQL = `
   PRAGMA foreign_keys = ON;
 
@@ -133,17 +133,16 @@ const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_mc_usuario ON movimiento_credito (id_usuario);
 `;
 
-const SEED_SQL = `
-  INSERT INTO rol (nombre) VALUES ('Cliente/Vendedor'), ('Administrador');
+const SEED_USUARIOS = [
+  [2, 'Administrador General', 'admin@bancotiempo.mx', '4421000000', 'Admin2026!', 1],
+  [1, 'Mariana López Cruz',    'mariana@correo.mx',    '4421000001', 'Mariana2026', 1],
+  [1, 'Carlos Pérez Soto',     'carlos@correo.mx',     '4421000002', 'Carlos2026!', 1],
+  [1, 'Luis Hernández Vega',   'luis@correo.mx',       '4421000003', 'Luis2026!!', 1],
+  [1, 'Ana Torres Rivas',      'ana@correo.mx',        '4421000004', 'Ana2026!!!', 1],
+  [1, 'Usuario Inactivo',      'inactivo@correo.mx',   null,         'Inactivo2026', 0],
+];
 
-  INSERT INTO usuario (id_rol, nombre, correo, telefono, contrasena, estado) VALUES
-    (2, 'Administrador General', 'admin@bancotiempo.mx', '4421000000', 'Admin2026!', 1),
-    (1, 'Mariana López Cruz',    'mariana@correo.mx',    '4421000001', 'Mariana2026', 1),
-    (1, 'Carlos Pérez Soto',     'carlos@correo.mx',     '4421000002', 'Carlos2026!', 1),
-    (1, 'Luis Hernández Vega',   'luis@correo.mx',       '4421000003', 'Luis2026!!', 1),
-    (1, 'Ana Torres Rivas',      'ana@correo.mx',        '4421000004', 'Ana2026!!!', 1),
-    (1, 'Usuario Inactivo',      'inactivo@correo.mx',   NULL,         'Inactivo2026', 0);
-
+const SEED_REST_SQL = `
   INSERT INTO categoria (nombre, tipo, estado) VALUES
     ('Programación', 'Técnica', 1),
     ('Idiomas', 'Técnica', 1),
@@ -212,7 +211,6 @@ const SEED_SQL = `
     (3, 1, 'SERVICIO_CALIFICADO', '5 estrellas', '2026-10-29 10:00:00');
 `;
 
-// Abre la base de datos y crea las tablas + datos semilla si no existen
 export const inicializarBD = async () => {
   const db = await SQLite.openDatabaseAsync('banco_tiempo.db');
   await db.execAsync(SCHEMA_SQL);
@@ -224,13 +222,28 @@ export const inicializarBD = async () => {
 
   const row = await db.getFirstAsync('SELECT COUNT(*) AS total FROM rol');
   if (!row || row.total === 0) {
-    await db.execAsync(SEED_SQL);
+    await db.execAsync("INSERT INTO rol (nombre) VALUES ('Cliente/Vendedor'), ('Administrador');");
+    for (const [idRol, nombre, correo, telefono, pass, estado] of SEED_USUARIOS) {
+      const hashed = await hashPassword(pass);
+      await db.runAsync(
+        'INSERT INTO usuario (id_rol, nombre, correo, telefono, contrasena, estado) VALUES (?, ?, ?, ?, ?, ?)',
+        [idRol, nombre, correo, telefono, hashed, estado]
+      );
+    }
+    await db.execAsync(SEED_REST_SQL);
+  } else {
+    const usuarios = await db.getAllAsync('SELECT id_usuario, contrasena FROM usuario');
+    for (const u of usuarios) {
+      if (u.contrasena && !isHashedPassword(u.contrasena)) {
+        const hashed = await hashPassword(u.contrasena);
+        await db.runAsync('UPDATE usuario SET contrasena = ? WHERE id_usuario = ?', [hashed, u.id_usuario]);
+      }
+    }
   }
 
   return db;
 };
 
-// Abre la BD una sola vez y la reutiliza en todo el proyecto (mismo patrón que usuarioSqlite)
 export const getDb = () => {
   if (!dbPromise) {
     dbPromise = inicializarBD().catch((error) => {

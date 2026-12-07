@@ -14,10 +14,20 @@ import { COLORS } from './theme';
 
 export function HomeScreen() {
   const [datos, setDatos] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargarInicio = useCallback(async () => {
-    const res = await obtenerDatosInicio();
-    setDatos(res);
+    setErrorMsg('');
+    try {
+      const res = await obtenerDatosInicio();
+      if (!res) {
+        router.replace('/');
+        return;
+      }
+      setDatos(res);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudieron cargar los datos de inicio.');
+    }
   }, []);
 
   useFocusEffect(
@@ -29,6 +39,29 @@ export function HomeScreen() {
   const cerrarSesion = () => {
     clearCurrentUser();
     router.replace('/');
+  };
+
+  const abrirProximoIntercambio = () => {
+    if (!datos?.proximo || !datos?.usuario) return;
+    const esVendedor = datos.proximo.id_vendedor === datos.usuario.id_usuario;
+
+    if (esVendedor) {
+      router.push({
+        pathname: '/impartir',
+        params: { id_intercambio: datos.proximo.id_intercambio },
+      });
+      return;
+    }
+
+    if (datos.proximo.estado === 'IMPARTIDO') {
+      router.push({
+        pathname: '/pagar',
+        params: { id_intercambio: datos.proximo.id_intercambio },
+      });
+      return;
+    }
+
+    router.push({ pathname: '/(tabs)/historial', params: { section: 'incompletos' } });
   };
 
   const nombreCorto = datos?.resumen?.nombre?.split(' ')[0] || 'Usuario';
@@ -44,8 +77,8 @@ export function HomeScreen() {
 
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.welcome}>Hola, {nombreCorto}</Text>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
-        {/* Métricas reales desde SQLite */}
         <View style={styles.metricsRow}>
           <TouchableOpacity
             style={styles.metricCard}
@@ -57,7 +90,7 @@ export function HomeScreen() {
             <Text style={styles.metricLabel}>Créditos</Text>
           </TouchableOpacity>
           <View style={styles.metricCard}>
-            <Text style={styles.metricValue}>{datos?.resumen?.reputacion ?? '5.0'}</Text>
+            <Text style={styles.metricValue}>{datos?.resumen?.reputacion ?? 'Nuevo'}</Text>
             <Text style={styles.metricLabel}>Reputación</Text>
           </View>
           <TouchableOpacity
@@ -71,7 +104,6 @@ export function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Navegación principal con expo-router */}
         <TouchableOpacity
           style={styles.actionCard}
           onPress={() =>
@@ -112,17 +144,8 @@ export function HomeScreen() {
           <Text style={styles.actionDesc}>Actualiza tus datos y consulta tu reputación</Text>
         </TouchableOpacity>
 
-        {/* Próximo intercambio */}
         {datos?.proximo && (
-          <TouchableOpacity
-            style={styles.nextEventCard}
-            onPress={() =>
-              router.push({
-                pathname: datos.proximo.estado === 'IMPARTIDO' ? '/pagar' : '/impartir',
-                params: { id_intercambio: datos.proximo.id_intercambio },
-              })
-            }
-          >
+          <TouchableOpacity style={styles.nextEventCard} onPress={abrirProximoIntercambio}>
             <View style={styles.eventHeader}>
               <Text style={styles.eventTitle}>Próximo intercambio</Text>
               <View style={styles.badge}>
@@ -154,6 +177,7 @@ const styles = StyleSheet.create({
   logoutText: { color: COLORS.white, fontSize: 12, fontWeight: '600' },
   container: { padding: 20 },
   welcome: { fontSize: 20, fontWeight: '800', color: COLORS.navy, marginBottom: 16 },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 12 },
   metricsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   metricCard: {
     flex: 1,

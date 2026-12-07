@@ -23,33 +23,80 @@ export function AdminEditUserScreen() {
   const [contrasena, setContrasena] = useState('');
   const [estado, setEstado] = useState(1);
   const [idRol, setIdRol] = useState(1);
+  const [cargando, setCargando] = useState(true);
+  const [existe, setExiste] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    obtenerUsuarioDetalleAdmin(id_usuario).then((u) => {
-      if (u) {
-        setNombre(u.nombre);
-        setCorreo(u.correo);
-        setEstado(u.estado);
-        setIdRol(u.id_rol);
-      }
-    });
+    setCargando(true);
+    setErrorMsg('');
+    obtenerUsuarioDetalleAdmin(id_usuario)
+      .then((u) => {
+        if (u) {
+          setExiste(true);
+          setNombre(u.nombre);
+          setCorreo(u.correo);
+          setEstado(u.estado);
+          setIdRol(u.id_rol);
+        } else {
+          setExiste(false);
+        }
+      })
+      .catch((e) => setErrorMsg(e?.message || 'No se pudo cargar el usuario.'))
+      .finally(() => setCargando(false));
   }, [id_usuario]);
 
   const manejarGuardar = async (nuevoRol = idRol) => {
-    const res = await guardarCambiosUsuarioAdmin({
-      idUsuario: id_usuario,
-      nombre,
-      contrasena,
-      estado,
-      idRol: nuevoRol,
-    });
-    if (!res.ok) {
-      Alert.alert('Error', res.error);
-      return;
+    if (enviando) return;
+    setErrorMsg('');
+    setEnviando(true);
+    try {
+      const res = await guardarCambiosUsuarioAdmin({
+        idUsuario: id_usuario,
+        nombre,
+        contrasena,
+        estado,
+        idRol: nuevoRol,
+      });
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        Alert.alert('Error', res.error);
+        return;
+      }
+      Alert.alert('Actualizado', 'Usuario actualizado correctamente.');
+      router.back();
+    } catch (e) {
+      const msg = e?.message || 'Error al guardar cambios.';
+      setErrorMsg(msg);
+      Alert.alert('Error', msg);
+    } finally {
+      setEnviando(false);
     }
-    Alert.alert('Actualizado', 'Usuario actualizado correctamente.');
-    router.back();
   };
+
+  if (cargando) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.container}>
+          <Text style={styles.userEmail}>Cargando usuario...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!existe) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.container}>
+          <Text style={styles.errorText}>{errorMsg || 'Usuario no encontrado.'}</Text>
+          <TouchableOpacity style={styles.btnOutline} onPress={() => router.back()}>
+            <Text style={styles.btnOutlineText}>Volver</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -67,13 +114,14 @@ export function AdminEditUserScreen() {
         <Text style={styles.label}>Nombre</Text>
         <TextInput style={styles.input} value={nombre} onChangeText={setNombre} />
 
-        <Text style={styles.label}>Nueva contraseña (opcional)</Text>
+        <Text style={styles.label}>Nueva contraseña (opcional, mínimo 8 caracteres)</Text>
         <TextInput
           style={styles.input}
           value={contrasena}
           onChangeText={setContrasena}
           placeholder="Restablecer contraseña"
           placeholderTextColor="#94A3B8"
+          secureTextEntry
         />
 
         <Text style={styles.label}>Estado</Text>
@@ -94,13 +142,22 @@ export function AdminEditUserScreen() {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => manejarGuardar(idRol)}>
-          <Text style={styles.btnPrimaryText}>Guardar cambios</Text>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+        <TouchableOpacity
+          style={[styles.btnPrimary, enviando && styles.btnDisabled]}
+          onPress={() => manejarGuardar(idRol)}
+          disabled={enviando}
+        >
+          <Text style={styles.btnPrimaryText}>
+            {enviando ? 'Guardando...' : 'Guardar cambios'}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.btnOutline}
           onPress={() => manejarGuardar(idRol === 2 ? 1 : 2)}
+          disabled={enviando}
         >
           <Text style={styles.btnOutlineText}>
             {idRol === 2 ? 'Cambiar a Cliente/Vendedor' : 'Hacer administrador'}
@@ -147,6 +204,7 @@ const styles = StyleSheet.create({
   statusBtnActive: { backgroundColor: COLORS.navy },
   statusText: { fontSize: 11, fontWeight: '700', color: COLORS.textDark },
   statusTextActive: { color: COLORS.white },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
   btnPrimary: {
     backgroundColor: COLORS.wine,
     paddingVertical: 12,
@@ -154,6 +212,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
+  btnDisabled: { opacity: 0.6 },
   btnPrimaryText: { color: COLORS.white, fontSize: 13, fontWeight: '700' },
   btnOutline: {
     borderWidth: 1.5,

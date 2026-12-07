@@ -1,7 +1,12 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { getCurrentUser } from '../../database/session';
 
 export default function AdminTabsLayout() {
+  const user = getCurrentUser();
+  if (!user) return <Redirect href="/" />;
+  if (user.rol_nombre !== 'Administrador') return <Redirect href="/(tabs)" />;
+
   return (
     <Tabs
       screenOptions={{
@@ -12,33 +17,19 @@ export default function AdminTabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{
-          title: 'Panel',
-          tabBarIcon: ({ color, size }) => <Ionicons name="grid" size={size} color={color} />,
-        }}
+        options={{ title: 'Panel', tabBarIcon: ({ color, size }) => <Ionicons name="grid" size={size} color={color} /> }}
       />
       <Tabs.Screen
         name="usuarios"
-        options={{
-          title: 'Usuarios',
-          tabBarIcon: ({ color, size }) => <Ionicons name="people" size={size} color={color} />,
-        }}
+        options={{ title: 'Usuarios', tabBarIcon: ({ color, size }) => <Ionicons name="people" size={size} color={color} /> }}
       />
       <Tabs.Screen
         name="reportes"
-        options={{
-          title: 'Reportes',
-          tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart" size={size} color={color} />,
-        }}
+        options={{ title: 'Reportes', tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart" size={size} color={color} /> }}
       />
       <Tabs.Screen
         name="intercambios"
-        options={{
-          title: 'Intercambios',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="swap-horizontal" size={size} color={color} />
-          ),
-        }}
+        options={{ title: 'Intercambios', tabBarIcon: ({ color, size }) => <Ionicons name="swap-horizontal" size={size} color={color} /> }}
       />
     </Tabs>
   );

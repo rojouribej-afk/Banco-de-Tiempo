@@ -14,10 +14,16 @@ export function HistoryScreen() {
         ? 'Incompletos'
         : 'Completados';
   const [data, setData] = useState({ completados: [], incompletos: [] });
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const res = await obtenerHistorial();
-    setData(res);
+    setErrorMsg('');
+    try {
+      const res = await obtenerHistorial();
+      setData(res);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudo cargar tu historial.');
+    }
   }, []);
 
   useFocusEffect(
@@ -49,6 +55,8 @@ export function HistoryScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
         {tab === 'Completados' &&
           data.completados.map((item) => (
@@ -137,6 +145,7 @@ const styles = StyleSheet.create({
   tabBtnActive: { backgroundColor: COLORS.navy },
   tabText: { fontSize: 11, fontWeight: '700', color: COLORS.navy },
   tabTextActive: { color: COLORS.white },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
   card: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 12, marginBottom: 10 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark, flex: 1 },

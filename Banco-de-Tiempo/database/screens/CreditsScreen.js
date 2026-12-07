@@ -8,11 +8,17 @@ export function CreditsContent() {
   const [filter, setFilter] = useState('Todos');
   const [resumen, setResumen] = useState({ saldo_disponible: 0, saldo_retenido: 0 });
   const [movimientos, setMovimientos] = useState([]);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const res = await obtenerEstadoCreditos();
-    setResumen(res.resumen);
-    setMovimientos(res.movimientos);
+    setErrorMsg('');
+    try {
+      const res = await obtenerEstadoCreditos();
+      setResumen(res.resumen);
+      setMovimientos(res.movimientos);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudieron cargar tus créditos.');
+    }
   }, []);
 
   useFocusEffect(
@@ -29,6 +35,8 @@ export function CreditsContent() {
 
   return (
     <>
+      {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
       <View style={styles.balanceRow}>
         <View style={styles.balanceBox}>
           <Text style={styles.balanceNum}>{resumen.saldo_disponible}</Text>
@@ -91,6 +99,7 @@ const styles = StyleSheet.create({
   header: { backgroundColor: COLORS.navy, paddingVertical: 18, alignItems: 'center' },
   headerTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
   container: { padding: 20 },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
   balanceRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   balanceBox: {
     flex: 1,

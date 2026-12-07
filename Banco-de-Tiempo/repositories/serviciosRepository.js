@@ -34,20 +34,22 @@ export const listarServiciosActivos = async ({ idUsuarioActual, busqueda = '', c
             c.nombre AS categoria,
             c.tipo AS tipo_categoria,
             u.nombre AS ofrecido_por,
-            COALESCE((
+            (
               SELECT ROUND(AVG(ca.estrellas), 1)
               FROM calificacion ca
               JOIN intercambio i ON i.id_intercambio = ca.id_intercambio
               JOIN solicitud so ON so.id_solicitud = i.id_solicitud
               JOIN servicio s2 ON s2.id_servicio = so.id_servicio
               WHERE s2.id_usuario = se.id_usuario
-            ), 5.0) AS reputacion,
+            ) AS reputacion,
             CASE WHEN f.id_favorito IS NOT NULL THEN 1 ELSE 0 END AS es_favorito
      FROM servicio se
      JOIN categoria c ON c.id_categoria = se.id_categoria
      JOIN usuario u ON u.id_usuario = se.id_usuario
      LEFT JOIN favorito f ON f.id_servicio = se.id_servicio AND f.id_usuario = ?
      WHERE se.estado = 'ACTIVO'
+       AND c.estado = 1
+       AND u.estado = 1
        AND se.id_usuario <> ?
        ${whereExtra}
      ORDER BY se.fecha_publicacion DESC`,
@@ -60,15 +62,17 @@ export const obtenerServicioPorId = async (idServicio) => {
   return await db.getFirstAsync(
     `SELECT se.*,
             c.nombre AS categoria,
+            c.estado AS cat_estado,
             u.nombre AS ofrecido_por,
-            COALESCE((
+            u.estado AS usr_estado,
+            (
               SELECT ROUND(AVG(ca.estrellas), 1)
               FROM calificacion ca
               JOIN intercambio i ON i.id_intercambio = ca.id_intercambio
               JOIN solicitud so ON so.id_solicitud = i.id_solicitud
               JOIN servicio s2 ON s2.id_servicio = so.id_servicio
               WHERE s2.id_usuario = se.id_usuario
-            ), 5.0) AS reputacion,
+            ) AS reputacion,
             (
               SELECT COUNT(*)
               FROM intercambio i

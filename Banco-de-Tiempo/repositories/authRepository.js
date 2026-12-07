@@ -58,7 +58,6 @@ export const insertarUsuarioConBienvenida = async ({
       );
     }
 
-    // Crédito inicial de bienvenida (2 créditos)
     await db.runAsync(
       `INSERT INTO movimiento_credito (id_usuario, id_intercambio, tipo, cantidad)
        VALUES (?, NULL, 'BIENVENIDA', 2)`,
@@ -95,7 +94,8 @@ export const obtenerResumenInicioUsuario = async (idUsuario) => {
 export const obtenerProximoIntercambioUsuario = async (idUsuario) => {
   const db = await getDb();
   return await db.getFirstAsync(
-    `SELECT i.id_intercambio, i.estado, se.nombre AS servicio, so.fecha_programada, so.horas
+    `SELECT i.id_intercambio, i.estado, se.nombre AS servicio, so.fecha_programada, so.horas,
+            so.id_usuario AS id_cliente, se.id_usuario AS id_vendedor
      FROM intercambio i
      JOIN solicitud so ON so.id_solicitud = i.id_solicitud
      JOIN servicio se ON se.id_servicio = so.id_servicio

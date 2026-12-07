@@ -21,9 +21,12 @@ export function LoginScreen() {
   const [correo, setCorreo] = useState('mariana@correo.mx');
   const [contrasena, setContrasena] = useState('Mariana2026');
   const [errorMsg, setErrorMsg] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   const manejarLogin = async () => {
+    if (enviando) return;
     setErrorMsg('');
+    setEnviando(true);
     try {
       const res = await iniciarSesion(correo, contrasena);
       if (!res.ok) {
@@ -31,7 +34,6 @@ export function LoginScreen() {
         Alert.alert('Acceso denegado', res.error);
         return;
       }
-
       if (res.usuario.rol_nombre === 'Administrador') {
         router.replace('/(admin)');
       } else {
@@ -41,6 +43,8 @@ export function LoginScreen() {
       const msg = e?.message || 'Error al abrir la base de datos SQLite.';
       setErrorMsg(msg);
       Alert.alert('Error', msg);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -77,11 +81,19 @@ export function LoginScreen() {
 
         {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
-        <TouchableOpacity style={styles.btnPrimary} onPress={manejarLogin}>
-          <Text style={styles.btnPrimaryText}>Entrar</Text>
+        <TouchableOpacity
+          style={[styles.btnPrimary, enviando && styles.btnDisabled]}
+          onPress={manejarLogin}
+          disabled={enviando}
+        >
+          <Text style={styles.btnPrimaryText}>{enviando ? 'Entrando...' : 'Entrar'}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.btnOutline} onPress={() => router.push('/register')}>
+        <TouchableOpacity
+          style={styles.btnOutline}
+          onPress={() => router.push('/register')}
+          disabled={enviando}
+        >
           <Text style={styles.btnOutlineText}>Crear cuenta</Text>
         </TouchableOpacity>
 
@@ -101,6 +113,7 @@ export function RegisterScreen() {
   const [habilidades, setHabilidades] = useState([]);
   const [seleccionadas, setSeleccionadas] = useState([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     obtenerCatalogoHabilidades()
@@ -119,7 +132,9 @@ export function RegisterScreen() {
   };
 
   const manejarRegistro = async () => {
+    if (enviando) return;
     setErrorMsg('');
+    setEnviando(true);
     try {
       const res = await registrarUsuario({
         nombre,
@@ -141,6 +156,8 @@ export function RegisterScreen() {
       const msg = e?.message || 'Error al registrar en SQLite.';
       setErrorMsg(msg);
       Alert.alert('Error', msg);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -213,11 +230,15 @@ export function RegisterScreen() {
 
         {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
-        <TouchableOpacity style={styles.btnPrimary} onPress={manejarRegistro}>
-          <Text style={styles.btnPrimaryText}>Registrarme</Text>
+        <TouchableOpacity
+          style={[styles.btnPrimary, enviando && styles.btnDisabled]}
+          onPress={manejarRegistro}
+          disabled={enviando}
+        >
+          <Text style={styles.btnPrimaryText}>{enviando ? 'Registrando...' : 'Registrarme'}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.btnOutline} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.btnOutline} onPress={() => router.back()} disabled={enviando}>
           <Text style={styles.btnOutlineText}>Ya tengo cuenta</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -260,6 +281,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 18,
   },
+  btnDisabled: { opacity: 0.6 },
   btnPrimaryText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
   btnOutline: {
     borderWidth: 1.5,

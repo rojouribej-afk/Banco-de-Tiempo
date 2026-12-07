@@ -11,10 +11,16 @@ export function AdminDashboardScreen() {
     intercambios: 0,
     en_revision: 0,
   });
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const res = await obtenerMetricasAdmin();
-    if (res) setIndicadores(res);
+    setErrorMsg('');
+    try {
+      const res = await obtenerMetricasAdmin();
+      if (res) setIndicadores(res);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudieron cargar las métricas.');
+    }
   }, []);
 
   useFocusEffect(
@@ -39,6 +45,7 @@ export function AdminDashboardScreen() {
 
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.welcome}>Hola, administrador</Text>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
         <View style={styles.metricsGrid}>
           <View style={styles.metricBox}>
@@ -99,6 +106,7 @@ const styles = StyleSheet.create({
   logoutText: { color: COLORS.white, fontSize: 12, fontWeight: '600' },
   container: { padding: 20 },
   welcome: { fontSize: 18, fontWeight: '800', color: COLORS.navy, marginBottom: 16 },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 12 },
   metricsGrid: { flexDirection: 'row', gap: 8, marginBottom: 18 },
   metricBox: {
     flex: 1,

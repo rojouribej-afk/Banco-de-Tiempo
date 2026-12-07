@@ -6,16 +6,15 @@ import {
   listarServiciosPorUsuario,
   obtenerServicioPorId,
 } from '../repositories/serviciosRepository';
-import { getCurrentUser } from '../database/session';
+import { requireCurrentUser } from '../database/session';
 
 export const obtenerCategorias = async () => {
   return await listarCategoriasActivas();
 };
 
 export const explorarServicios = async (busqueda = '', categoria = 'Todas') => {
-  const user = getCurrentUser();
-  const idUsuarioActual = user ? user.id_usuario : 2;
-  return await listarServiciosActivos({ idUsuarioActual, busqueda, categoria });
+  const user = requireCurrentUser();
+  return await listarServiciosActivos({ idUsuarioActual: user.id_usuario, busqueda, categoria });
 };
 
 export const obtenerDetalleServicio = async (idServicio) => {
@@ -23,9 +22,8 @@ export const obtenerDetalleServicio = async (idServicio) => {
 };
 
 export const obtenerMisServicios = async () => {
-  const user = getCurrentUser();
-  const idUsuario = user ? user.id_usuario : 2;
-  return await listarServiciosPorUsuario(idUsuario);
+  const user = requireCurrentUser();
+  return await listarServiciosPorUsuario(user.id_usuario);
 };
 
 export const publicarServicio = async ({
@@ -36,25 +34,23 @@ export const publicarServicio = async ({
   modalidad,
   disponibilidad,
 }) => {
+  const user = requireCurrentUser();
   if (!nombre || nombre.trim().length < 3) {
-    return { ok: false, error: 'El título del servicio es obligatorio.' };
+    return { ok: false, error: 'El título del servicio debe tener al menos 3 caracteres.' };
   }
   if (!idCategoria) {
     return { ok: false, error: 'Selecciona una categoría válida.' };
   }
-  const numHoras = Number(horas);
-  if (Number.isNaN(numHoras) || numHoras <= 0) {
-    return { ok: false, error: 'La duración en horas debe ser mayor a 0.' };
+  const numHoras = Number(String(horas).replace(',', '.'));
+  if (!Number.isInteger(numHoras) || numHoras <= 0) {
+    return { ok: false, error: 'Las horas deben ser un número entero mayor a 0.' };
   }
   if (!['Presencial', 'Virtual', 'Mixta'].includes(modalidad)) {
     return { ok: false, error: 'Modalidad inválida.' };
   }
 
-  const user = getCurrentUser();
-  const idUsuario = user ? user.id_usuario : 2;
-
   const idServicio = await insertarServicio({
-    idUsuario,
+    idUsuario: user.id_usuario,
     idCategoria: Number(idCategoria),
     nombre: nombre.trim(),
     descripcion: descripcion ? descripcion.trim() : null,
@@ -67,7 +63,6 @@ export const publicarServicio = async ({
 };
 
 export const toggleFavoritoServicio = async (idServicio) => {
-  const user = getCurrentUser();
-  const idUsuario = user ? user.id_usuario : 2;
-  return await alternarFavorito(idUsuario, Number(idServicio));
+  const user = requireCurrentUser();
+  return await alternarFavorito(user.id_usuario, Number(idServicio));
 };

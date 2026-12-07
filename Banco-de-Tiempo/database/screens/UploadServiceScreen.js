@@ -21,31 +21,47 @@ export function UploadServiceScreen() {
   const [horas, setHoras] = useState('1');
   const [modalidad, setModalidad] = useState('Presencial');
   const [disponibilidad, setDisponibilidad] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    obtenerCategorias().then((cats) => {
-      setCategorias(cats);
-      if (cats.length > 0) setIdCategoria(cats[0].id_categoria);
-    });
+    obtenerCategorias()
+      .then((cats) => {
+        setCategorias(cats);
+        if (cats.length > 0) setIdCategoria(cats[0].id_categoria);
+      })
+      .catch((e) => setErrorMsg(e?.message || 'No se pudieron cargar las categorías.'));
   }, []);
 
   const manejarPublicar = async () => {
-    const res = await publicarServicio({
-      idCategoria,
-      nombre,
-      descripcion,
-      horas,
-      modalidad,
-      disponibilidad,
-    });
+    if (enviando) return;
+    setErrorMsg('');
+    setEnviando(true);
+    try {
+      const res = await publicarServicio({
+        idCategoria,
+        nombre,
+        descripcion,
+        horas,
+        modalidad,
+        disponibilidad,
+      });
 
-    if (!res.ok) {
-      Alert.alert('Error', res.error);
-      return;
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        Alert.alert('Error', res.error);
+        return;
+      }
+
+      Alert.alert('Servicio publicado', 'Tu servicio ya está activo en el catálogo.');
+      router.back();
+    } catch (e) {
+      const msg = e?.message || 'Error al publicar el servicio.';
+      setErrorMsg(msg);
+      Alert.alert('Error', msg);
+    } finally {
+      setEnviando(false);
     }
-
-    Alert.alert('Servicio publicado', 'Tu servicio ya está activo en el catálogo.');
-    router.back();
   };
 
   return (
@@ -91,7 +107,7 @@ export function UploadServiceScreen() {
           placeholderTextColor="#94A3B8"
         />
 
-        <Text style={styles.label}>Duración (horas = créditos)</Text>
+        <Text style={styles.label}>Duración (horas = créditos enteros)</Text>
         <TextInput
           style={styles.input}
           value={horas}
@@ -122,8 +138,14 @@ export function UploadServiceScreen() {
           placeholderTextColor="#94A3B8"
         />
 
-        <TouchableOpacity style={styles.btnPrimary} onPress={manejarPublicar}>
-          <Text style={styles.btnPrimaryText}>Subir servicio</Text>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+        <TouchableOpacity
+          style={[styles.btnPrimary, enviando && styles.btnDisabled]}
+          onPress={manejarPublicar}
+          disabled={enviando}
+        >
+          <Text style={styles.btnPrimaryText}>{enviando ? 'Publicando...' : 'Subir servicio'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -166,6 +188,7 @@ const styles = StyleSheet.create({
   toggleBtnActive: { backgroundColor: COLORS.navy },
   toggleText: { fontSize: 12, fontWeight: '700', color: COLORS.navy },
   toggleTextActive: { color: COLORS.white },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginTop: 10 },
   btnPrimary: {
     backgroundColor: COLORS.wine,
     paddingVertical: 12,
@@ -173,5 +196,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 14,
   },
+  btnDisabled: { opacity: 0.6 },
   btnPrimaryText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
 });

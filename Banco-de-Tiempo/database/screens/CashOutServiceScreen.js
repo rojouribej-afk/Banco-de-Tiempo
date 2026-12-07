@@ -7,11 +7,17 @@ import { COLORS } from './theme';
 export function CashOutServiceScreen() {
   const [resumen, setResumen] = useState({ creditos_por_cobrar: 0, creditos_cobrados: 0 });
   const [lista, setLista] = useState([]);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const res = await obtenerResumenCobros();
-    setResumen(res.resumen || { creditos_por_cobrar: 0, creditos_cobrados: 0 });
-    setLista(res.lista || []);
+    setErrorMsg('');
+    try {
+      const res = await obtenerResumenCobros();
+      setResumen(res.resumen || { creditos_por_cobrar: 0, creditos_cobrados: 0 });
+      setLista(res.lista || []);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudieron cargar tus cobros.');
+    }
   }, []);
 
   useFocusEffect(
@@ -26,6 +32,8 @@ export function CashOutServiceScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
         <View style={styles.statsGrid}>
           <View style={styles.statBox}>
             <Text style={styles.statNum}>{resumen.creditos_por_cobrar}</Text>
@@ -86,6 +94,7 @@ export function CashOutServiceScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.white },
   container: { padding: 20 },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
   statsGrid: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   statBox: {
     flex: 1,

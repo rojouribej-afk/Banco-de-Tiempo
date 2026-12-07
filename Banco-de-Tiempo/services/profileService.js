@@ -3,12 +3,12 @@ import {
   guardarPerfilUsuario,
   obtenerPerfilUsuario,
 } from '../repositories/profileRepository';
-import { getCurrentUser, setCurrentUser } from '../database/session';
+import { requireCurrentUser, setCurrentUser } from '../database/session';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const obtenerPerfilActual = async () => {
-  const user = getCurrentUser();
-  if (!user) throw new Error('Inicia sesión para consultar tu perfil.');
-
+  const user = requireCurrentUser();
   const perfil = await obtenerPerfilUsuario(user.id_usuario);
   if (!perfil) throw new Error('No se encontró el perfil del usuario.');
   return perfil;
@@ -21,15 +21,14 @@ export const actualizarPerfilActual = async ({
   biografia,
   habilidadesIds,
 }) => {
-  const user = getCurrentUser();
-  if (!user) throw new Error('Inicia sesión para actualizar tu perfil.');
-
+  const user = requireCurrentUser();
   const nombreNormalizado = nombre?.trim() || '';
   const correoNormalizado = correo?.trim().toLowerCase() || '';
+
   if (nombreNormalizado.length < 2) {
     return { ok: false, error: 'El nombre debe tener al menos 2 caracteres.' };
   }
-  if (!correoNormalizado.includes('@')) {
+  if (!EMAIL_REGEX.test(correoNormalizado)) {
     return { ok: false, error: 'Ingresa un correo electrónico válido.' };
   }
   if (await correoUsadoPorOtroUsuario(correoNormalizado, user.id_usuario)) {

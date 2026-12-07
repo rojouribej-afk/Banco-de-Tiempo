@@ -14,47 +14,91 @@ import { obtenerDetalleServicio } from '../../services/serviciosService';
 import { enviarSolicitudServicio, obtenerSaldoActual } from '../../services/intercambiosService';
 import { COLORS } from './theme';
 
+const getDefaultFutureDate = () => {
+  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 10:00:00`;
+};
+
 export function RequestServiceScreen() {
   const { id_servicio } = useLocalSearchParams();
   const [servicio, setServicio] = useState(null);
   const [saldo, setSaldo] = useState(0);
-  const [fecha, setFecha] = useState('2026-11-18 10:00:00');
+  const [fecha, setFecha] = useState(getDefaultFutureDate);
   const [horas, setHoras] = useState('1');
   const [mensaje, setMensaje] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const cargar = async () => {
-      const det = await obtenerDetalleServicio(id_servicio);
-      const sal = await obtenerSaldoActual();
-      setServicio(det);
-      setSaldo(sal);
-      if (det?.horas) setHoras(String(det.horas));
+      setCargando(true);
+      setErrorMsg('');
+      try {
+        const [det, sal] = await Promise.all([
+          obtenerDetalleServicio(id_servicio),
+          obtenerSaldoActual(),
+        ]);
+        setServicio(det);
+        setSaldo(sal);
+        if (det?.horas) setHoras(String(det.horas));
+      } catch (e) {
+        setErrorMsg(e?.message || 'No se pudo cargar el servicio.');
+      } finally {
+        setCargando(false);
+      }
     };
     cargar();
   }, [id_servicio]);
 
   const manejarEnvio = async () => {
-    const res = await enviarSolicitudServicio({
-      idServicio: id_servicio,
-      fechaProgramada: fecha,
-      horas,
-      mensaje,
-    });
+    if (enviando) return;
+    setErrorMsg('');
+    setEnviando(true);
+    try {
+      const res = await enviarSolicitudServicio({
+        idServicio: id_servicio,
+        fechaProgramada: fecha,
+        horas,
+        mensaje,
+      });
 
-    if (!res.ok) {
-      Alert.alert('No se pudo enviar', res.error);
-      return;
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        Alert.alert('No se pudo enviar', res.error);
+        return;
+      }
+
+      Alert.alert('Solicitud enviada', 'El prestador revisará tu solicitud.');
+      router.dismissAll();
+    } catch (e) {
+      const msg = e?.message || 'Error al enviar la solicitud.';
+      setErrorMsg(msg);
+      Alert.alert('Error', msg);
+    } finally {
+      setEnviando(false);
     }
-
-    Alert.alert('Solicitud enviada', 'El prestador revisará tu solicitud.');
-    router.dismissAll();
   };
+
+  if (cargando) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.container}>
+          <Text style={styles.author}>Cargando servicio...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   if (!servicio) {
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.container}>
-          <Text style={styles.author}>Cargando servicio...</Text>
+          <Text style={styles.errorText}>{errorMsg || 'Servicio no encontrado.'}</Text>
+          <TouchableOpacity style={styles.btnBack} onPress={() => router.back()}>
+            <Text style={styles.btnBackText}>Volver</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -65,13 +109,13 @@ export function RequestServiceScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.title}>{servicio.nombre}</Text>
         <Text style={styles.author}>
-          {servicio.ofrecido_por} · ★ {servicio.reputacion} · {servicio.intercambios_totales} intercambios
+          {servicio.ofrecido_por} · ★ {servicio.reputacion ?? 'Nuevo'} · {servicio.intercambios_totales} intercambios
         </Text>
 
-        <Text style={styles.label}>Fecha y hora programada</Text>
+        <Text style={styles.label}>Fecha y hora programada (YYYY-MM-DD HH:MM:SS)</Text>
         <TextInput style={styles.input} value={fecha} onChangeText={setFecha} />
 
-        <Text style={styles.label}>Horas</Text>
+        <Text style={styles.label}>Horas (enteros)</Text>
         <TextInput
           style={styles.input}
           value={horas}
@@ -97,8 +141,14 @@ export function RequestServiceScreen() {
           <Text style={styles.costValue}>{saldo} créditos</Text>
         </View>
 
-        <TouchableOpacity style={styles.btnSubmit} onPress={manejarEnvio}>
-          <Text style={styles.btnSubmitText}>Enviar solicitud</Text>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+        <TouchableOpacity
+          style={[styles.btnSubmit, enviando && styles.btnDisabled]}
+          onPress={manejarEnvio}
+          disabled={enviando}
+        >
+          <Text style={styles.btnSubmitText}>{enviando ? 'Enviando...' : 'Enviar solicitud'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -122,12 +172,23 @@ const styles = StyleSheet.create({
   costRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 8 },
   costLabel: { fontSize: 13, color: COLORS.textMuted },
   costValue: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginTop: 10 },
   btnSubmit: {
     backgroundColor: COLORS.wine,
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 16,
   },
+  btnDisabled: { opacity: 0.6 },
   btnSubmitText: { color: COLORS.white, fontWeight: '700', fontSize: 14 },
+  btnBack: {
+    borderWidth: 1.5,
+    borderColor: COLORS.navy,
+    paddingVertical: 11,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  btnBackText: { color: COLORS.navy, fontWeight: '700', fontSize: 13 },
 });

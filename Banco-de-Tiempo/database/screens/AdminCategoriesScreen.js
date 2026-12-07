@@ -21,10 +21,17 @@ export function AdminCategoriesScreen() {
   const [categories, setCategories] = useState([]);
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [tipo, setTipo] = useState('Técnica');
+  const [enviando, setEnviando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const lista = await obtenerCategoriasAdmin();
-    setCategories(lista);
+    setErrorMsg('');
+    try {
+      const lista = await obtenerCategoriasAdmin();
+      setCategories(lista);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudieron cargar las categorías.');
+    }
   }, []);
 
   useFocusEffect(
@@ -34,28 +41,52 @@ export function AdminCategoriesScreen() {
   );
 
   const manejarCrear = async () => {
-    const res = await crearCategoriaAdmin(nuevoNombre, tipo);
-    if (!res.ok) {
-      Alert.alert('Error', res.error);
-      return;
+    if (enviando) return;
+    setErrorMsg('');
+    setEnviando(true);
+    try {
+      const res = await crearCategoriaAdmin(nuevoNombre, tipo);
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        Alert.alert('Error', res.error);
+        return;
+      }
+      setNuevoNombre('');
+      cargar();
+    } catch (e) {
+      const msg = e?.message || 'No se pudo crear la categoría.';
+      setErrorMsg(msg);
+      Alert.alert('Error', msg);
+    } finally {
+      setEnviando(false);
     }
-    setNuevoNombre('');
-    cargar();
   };
 
   const manejarToggle = async (cat) => {
-    await cambiarEstadoCategoriaAdmin(cat.id_categoria, cat.estado);
-    cargar();
+    if (enviando) return;
+    setErrorMsg('');
+    setEnviando(true);
+    try {
+      await cambiarEstadoCategoriaAdmin(cat.id_categoria, cat.estado);
+      cargar();
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudo actualizar la categoría.');
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
         {categories.map((cat) => (
           <TouchableOpacity
             key={cat.id_categoria}
             style={styles.card}
             onPress={() => manejarToggle(cat)}
+            disabled={enviando}
           >
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>
@@ -94,8 +125,14 @@ export function AdminCategoriesScreen() {
           ))}
         </View>
 
-        <TouchableOpacity style={styles.btnPrimary} onPress={manejarCrear}>
-          <Text style={styles.btnPrimaryText}>+ Nueva categoría</Text>
+        <TouchableOpacity
+          style={[styles.btnPrimary, enviando && styles.btnDisabled]}
+          onPress={manejarCrear}
+          disabled={enviando}
+        >
+          <Text style={styles.btnPrimaryText}>
+            {enviando ? 'Guardando...' : '+ Nueva categoría'}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -105,6 +142,7 @@ export function AdminCategoriesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.white },
   container: { padding: 20 },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
   card: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 12, marginBottom: 10 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
@@ -141,5 +179,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 12,
   },
+  btnDisabled: { opacity: 0.6 },
   btnPrimaryText: { color: COLORS.white, fontSize: 13, fontWeight: '700' },
 });

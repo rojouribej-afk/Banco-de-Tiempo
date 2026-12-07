@@ -16,10 +16,16 @@ export function AdminUsersScreen() {
   const [busqueda, setBusqueda] = useState('');
   const [filter, setFilter] = useState('Todos');
   const [users, setUsers] = useState([]);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const lista = await consultarUsuariosAdmin(busqueda, filter);
-    setUsers(lista);
+    setErrorMsg('');
+    try {
+      const lista = await consultarUsuariosAdmin(busqueda, filter);
+      setUsers(lista);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudo cargar la lista de usuarios.');
+    }
   }, [busqueda, filter]);
 
   useFocusEffect(
@@ -54,6 +60,8 @@ export function AdminUsersScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
         {users.map((user) => {
           const etiqueta =
@@ -127,6 +135,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
   chipText: { fontSize: 11, fontWeight: '600', color: COLORS.textDark },
   chipTextActive: { color: COLORS.white },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
   card: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 12, marginBottom: 10 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },

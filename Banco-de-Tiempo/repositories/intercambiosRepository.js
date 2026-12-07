@@ -31,11 +31,11 @@ export const marcarComoImpartido = async (idIntercambio, idVendedor) => {
        FROM intercambio i
        JOIN solicitud so ON so.id_solicitud = i.id_solicitud
        JOIN servicio se ON se.id_servicio = so.id_servicio
-       WHERE i.id_intercambio = ? AND i.estado = 'PROGRAMADO'`,
-      [idIntercambio]
+       WHERE i.id_intercambio = ? AND i.estado = 'PROGRAMADO' AND se.id_usuario = ?`,
+      [idIntercambio, idVendedor]
     );
     if (!det) {
-      throw new Error('Solo se pueden marcar como impartidos los intercambios programados.');
+      throw new Error('Solo el vendedor puede marcar como impartido un intercambio programado.');
     }
 
     await db.runAsync(
@@ -60,11 +60,14 @@ export const cancelarIntercambioConDevolucion = async (idIntercambio, idUsuario)
       `SELECT i.id_intercambio, so.id_usuario AS id_cliente, so.horas
        FROM intercambio i
        JOIN solicitud so ON so.id_solicitud = i.id_solicitud
-       WHERE i.id_intercambio = ? AND i.estado IN ('PROGRAMADO', 'IMPARTIDO')`,
-      [idIntercambio]
+       JOIN servicio se ON se.id_servicio = so.id_servicio
+       WHERE i.id_intercambio = ?
+         AND i.estado IN ('PROGRAMADO', 'IMPARTIDO')
+         AND (so.id_usuario = ? OR se.id_usuario = ?)`,
+      [idIntercambio, idUsuario, idUsuario]
     );
     if (!det) {
-      throw new Error('No se puede cancelar este intercambio.');
+      throw new Error('No se puede cancelar este intercambio o no tienes permiso.');
     }
 
     await db.runAsync(
@@ -94,11 +97,11 @@ export const pagarIntercambio = async (idIntercambio, idCliente) => {
        FROM intercambio i
        JOIN solicitud so ON so.id_solicitud = i.id_solicitud
        JOIN servicio se ON se.id_servicio = so.id_servicio
-       WHERE i.id_intercambio = ? AND i.estado = 'IMPARTIDO'`,
-      [idIntercambio]
+       WHERE i.id_intercambio = ? AND i.estado = 'IMPARTIDO' AND so.id_usuario = ?`,
+      [idIntercambio, idCliente]
     );
     if (!det) {
-      throw new Error('El intercambio debe estar en estado IMPARTIDO para pagarse.');
+      throw new Error('Solo el cliente puede pagar un intercambio en estado IMPARTIDO.');
     }
 
     await db.runAsync(
@@ -123,10 +126,25 @@ export const pagarIntercambio = async (idIntercambio, idCliente) => {
 export const reportarProblemaIntercambio = async (idIntercambio, idUsuario) => {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
+    const det = await db.getFirstAsync(
+      `SELECT i.id_intercambio
+       FROM intercambio i
+       JOIN solicitud so ON so.id_solicitud = i.id_solicitud
+       JOIN servicio se ON se.id_servicio = so.id_servicio
+       WHERE i.id_intercambio = ?
+         AND i.estado IN ('PROGRAMADO', 'IMPARTIDO')
+         AND (so.id_usuario = ? OR se.id_usuario = ?)`,
+      [idIntercambio, idUsuario, idUsuario]
+    );
+    if (!det) {
+      throw new Error('Solo se pueden reportar intercambios activos en los que participas.');
+    }
+
     await db.runAsync(
       `UPDATE intercambio SET estado = 'EN_REVISION' WHERE id_intercambio = ?`,
       [idIntercambio]
     );
+
     await db.runAsync(
       `INSERT INTO historial (id_usuario, id_intercambio, accion, detalle)
        VALUES (?, ?, 'INTERCAMBIO_EN_REVISION', 'Problema reportado por el usuario')`,
@@ -138,16 +156,64 @@ export const reportarProblemaIntercambio = async (idIntercambio, idUsuario) => {
 export const guardarCalificacion = async ({ idIntercambio, idUsuario, estrellas, comentario }) => {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
+    const det = await db.getFirstAsync(
+      `SELECT i.id_intercambio
+       FROM intercambio i
+       JOIN solicitud so ON so.id_solicitud = i.id_solicitud
+       WHERE i.id_intercambio = ? AND i.estado = 'COMPLETADO' AND so.id_usuario = ?`,
+      [idIntercambio, idUsuario]
+    );
+    if (!det) {
+      throw new Error('Solo el cliente puede calificar un intercambio completado.');
+    }
+
     await db.runAsync(
       `INSERT INTO calificacion (id_intercambio, id_usuario, estrellas, comentario)
        VALUES (?, ?, ?, ?)`,
       [idIntercambio, idUsuario, estrellas, comentario || null]
     );
+
     await db.runAsync(
       `INSERT INTO historial (id_usuario, id_intercambio, accion, detalle)
        VALUES (?, ?, 'SERVICIO_CALIFICADO', ?)`,
       [idUsuario, idIntercambio, `${estrellas} estrellas`]
     );
+  });
+};
+
+export const procesarCobrosAutomaticos72h = async () => {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    const vencidos = await db.getAllAsync(
+      `SELECT i.id_intercambio, se.id_usuario AS id_vendedor, so.horas, se.nombre AS servicio_nombre
+       FROM intercambio i
+       JOIN solicitud so ON so.id_solicitud = i.id_solicitud
+       JOIN servicio se ON se.id_servicio = so.id_servicio
+       WHERE i.estado = 'IMPARTIDO'
+         AND i.fecha_impartido IS NOT NULL
+         AND datetime(i.fecha_impartido, '+72 hours') <= datetime('now')`
+    );
+
+    for (const item of vencidos) {
+      const upd = await db.runAsync(
+        `UPDATE intercambio
+         SET estado = 'COMPLETADO', fecha_cierre = CURRENT_TIMESTAMP
+         WHERE id_intercambio = ? AND estado = 'IMPARTIDO'`,
+        [item.id_intercambio]
+      );
+      if (upd.changes > 0) {
+        await db.runAsync(
+          `INSERT INTO movimiento_credito (id_usuario, id_intercambio, tipo, cantidad)
+           VALUES (?, ?, 'COBRO', ?)`,
+          [item.id_vendedor, item.id_intercambio, Math.abs(item.horas)]
+        );
+        await db.runAsync(
+          `INSERT INTO historial (id_usuario, id_intercambio, accion, detalle)
+           VALUES (?, ?, 'COBRO_AUTOMATICO_72H', ?)`,
+          [item.id_vendedor, item.id_intercambio, `Cobro automático tras 72h por ${item.servicio_nombre}`]
+        );
+      }
+    }
   });
 };
 
@@ -223,6 +289,5 @@ export const listarHistorialUsuario = async (idUsuario) => {
   );
 
   const favoritos = await listarFavoritosUsuario(idUsuario);
-
   return { completados, incompletos, favoritos };
 };

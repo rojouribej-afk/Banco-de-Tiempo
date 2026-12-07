@@ -1,10 +1,11 @@
 import { listarMovimientosUsuario, obtenerResumenCreditos } from '../repositories/creditosRepository';
-import { getCurrentUser } from '../database/session';
+import { procesarCobrosAutomaticos72h } from '../repositories/intercambiosRepository';
+import { requireCurrentUser } from '../database/session';
 
 export const obtenerEstadoCreditos = async () => {
-  const user = getCurrentUser();
-  const idUsuario = user ? user.id_usuario : 2;
-  const resumen = await obtenerResumenCreditos(idUsuario);
-  const movimientos = await listarMovimientosUsuario(idUsuario);
+  const user = requireCurrentUser();
+  await procesarCobrosAutomaticos72h();
+  const resumen = await obtenerResumenCreditos(user.id_usuario);
+  const movimientos = await listarMovimientosUsuario(user.id_usuario);
   return { resumen, movimientos };
 };

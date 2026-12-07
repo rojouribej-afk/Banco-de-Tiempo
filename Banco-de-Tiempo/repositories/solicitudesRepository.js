@@ -52,11 +52,20 @@ export const aceptarSolicitudConIntercambio = async (idSolicitud, idVendedor) =>
       `SELECT so.*, se.nombre AS servicio_nombre
        FROM solicitud so
        JOIN servicio se ON se.id_servicio = so.id_servicio
-       WHERE so.id_solicitud = ? AND so.estado = 'PENDIENTE'`,
-      [idSolicitud]
+       WHERE so.id_solicitud = ? AND so.estado = 'PENDIENTE' AND se.id_usuario = ?`,
+      [idSolicitud, idVendedor]
     );
     if (!sol) {
-      throw new Error('La solicitud ya fue atendida o no existe.');
+      throw new Error('La solicitud ya fue atendida, no existe o no te pertenece.');
+    }
+
+    const saldoRow = await db.getFirstAsync(
+      'SELECT COALESCE(SUM(cantidad), 0) AS saldo FROM movimiento_credito WHERE id_usuario = ?',
+      [sol.id_usuario]
+    );
+    const saldoCliente = saldoRow ? Number(saldoRow.saldo) : 0;
+    if (saldoCliente < Number(sol.horas)) {
+      throw new Error('El cliente ya no cuenta con saldo suficiente para cubrir este intercambio (RN-008).');
     }
 
     await db.runAsync(
@@ -70,7 +79,6 @@ export const aceptarSolicitudConIntercambio = async (idSolicitud, idVendedor) =>
     );
     idIntercambioCreado = resInt.lastInsertRowId;
 
-    // Retener créditos al cliente
     await db.runAsync(
       `INSERT INTO movimiento_credito (id_usuario, id_intercambio, tipo, cantidad)
        VALUES (?, ?, 'RETENCION', ?)`,
@@ -87,10 +95,15 @@ export const aceptarSolicitudConIntercambio = async (idSolicitud, idVendedor) =>
   return idIntercambioCreado;
 };
 
-export const rechazarSolicitud = async (idSolicitud) => {
+export const rechazarSolicitud = async (idSolicitud, idVendedor) => {
   const db = await getDb();
-  await db.runAsync(
-    `UPDATE solicitud SET estado = 'RECHAZADA' WHERE id_solicitud = ? AND estado = 'PENDIENTE'`,
-    [idSolicitud]
+  const res = await db.runAsync(
+    `UPDATE solicitud SET estado = 'RECHAZADA'
+     WHERE id_solicitud = ? AND estado = 'PENDIENTE'
+       AND id_servicio IN (SELECT id_servicio FROM servicio WHERE id_usuario = ?)`,
+    [idSolicitud, idVendedor]
   );
+  if (res.changes === 0) {
+    throw new Error('No se encontró una solicitud pendiente que te pertenezca.');
+  }
 };

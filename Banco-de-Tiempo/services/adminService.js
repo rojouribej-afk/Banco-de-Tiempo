@@ -10,43 +10,65 @@ import {
   resolverIntercambioAdmin,
 } from '../repositories/adminRepository';
 import { buscarUsuarioPorId } from '../repositories/authRepository';
-import { getCurrentUser } from '../database/session';
+import { hashPassword } from '../database/security';
+import { requireAdminUser } from '../database/session';
 
 export const obtenerMetricasAdmin = async () => {
+  requireAdminUser();
   return await obtenerIndicadoresPanel();
 };
 
 export const consultarUsuariosAdmin = async (busqueda = '', filtro = 'Todos') => {
+  requireAdminUser();
   return await listarUsuariosAdmin({ busqueda, filtro });
 };
 
 export const obtenerUsuarioDetalleAdmin = async (idUsuario) => {
+  requireAdminUser();
   return await buscarUsuarioPorId(Number(idUsuario));
 };
 
 export const guardarCambiosUsuarioAdmin = async ({ idUsuario, nombre, contrasena, estado, idRol }) => {
+  const admin = requireAdminUser();
+  const targetId = Number(idUsuario);
+
   if (!nombre || nombre.trim().length < 2) {
-    return { ok: false, error: 'El nombre es obligatorio.' };
+    return { ok: false, error: 'El nombre es obligatorio (mínimo 2 caracteres).' };
   }
+  if (targetId === admin.id_usuario && (Number(estado) === 0 || Number(idRol) !== 2)) {
+    return { ok: false, error: 'No puedes desactivar ni quitar el rol a tu propia cuenta de administrador.' };
+  }
+
+  let passwordHash = '';
+  if (contrasena && contrasena.trim() !== '') {
+    if (contrasena.length < 8) {
+      return { ok: false, error: 'La contraseña debe tener mínimo 8 caracteres (RN-002).' };
+    }
+    passwordHash = await hashPassword(contrasena);
+  }
+
   await actualizarUsuarioAdmin({
-    idUsuario: Number(idUsuario),
+    idUsuario: targetId,
     nombre: nombre.trim(),
-    contrasena,
+    contrasena: passwordHash,
     estado: Number(estado),
     idRol: Number(idRol),
   });
   return { ok: true };
 };
 
-export const obtenerReportes = async () => {
-  return await listarReportesAdmin();
+export const obtenerReportes = async (filtroEstado = 'Todos') => {
+  requireAdminUser();
+  return await listarReportesAdmin(filtroEstado);
 };
 
 export const obtenerCategoriasAdmin = async () => {
+  requireAdminUser();
   return await listarCategoriasAdmin();
 };
 
 export const crearCategoriaAdmin = async (nombre, tipo = 'Técnica') => {
+  requireAdminUser();
   if (!nombre || nombre.trim().length < 2) {
     return { ok: false, error: 'El nombre de la categoría es obligatorio.' };
   }
@@ -59,22 +81,23 @@ export const crearCategoriaAdmin = async (nombre, tipo = 'Técnica') => {
 };
 
 export const cambiarEstadoCategoriaAdmin = async (idCategoria, estadoActual) => {
+  requireAdminUser();
   await alternarEstadoCategoria(Number(idCategoria), Number(estadoActual));
   return { ok: true };
 };
 
 export const obtenerIntercambiosAdmin = async (filtro = 'En revisión') => {
+  requireAdminUser();
   return await listarIntercambiosAdmin(filtro);
 };
 
 export const resolverDisputaAdmin = async (idIntercambio, accion) => {
-  const admin = getCurrentUser();
-  const idAdmin = admin ? admin.id_usuario : 1;
+  const admin = requireAdminUser();
   try {
     await resolverIntercambioAdmin({
       idIntercambio: Number(idIntercambio),
       accion,
-      idAdmin,
+      idAdmin: admin.id_usuario,
     });
     return { ok: true };
   } catch (e) {

@@ -16,11 +16,11 @@ export const listarUsuariosAdmin = async ({ busqueda = '', filtro = 'Todos' }) =
   let where = 'WHERE 1=1';
 
   if (filtro === 'Activos') {
-    where += ' AND u.estado = 1 AND r.nombre = "Cliente/Vendedor"';
+    where += " AND u.estado = 1 AND r.nombre = 'Cliente/Vendedor'";
   } else if (filtro === 'Suspendidos') {
     where += ' AND u.estado = 0';
   } else if (filtro === 'Admins') {
-    where += ' AND r.nombre = "Administrador"';
+    where += " AND r.nombre = 'Administrador'";
   }
 
   if (busqueda.trim() !== '') {
@@ -54,12 +54,20 @@ export const actualizarUsuarioAdmin = async ({ idUsuario, nombre, contrasena, es
   }
 };
 
-export const listarReportesAdmin = async () => {
+export const listarReportesAdmin = async (filtroEstado = 'Todos') => {
   const db = await getDb();
+  const esTodos = !filtroEstado || filtroEstado === 'Todos';
+  const params = esTodos ? [] : [filtroEstado];
+  const joinFiltro = esTodos ? '' : 'AND i.estado = ?';
+
   const resumen = await db.getFirstAsync(
     `SELECT
-       (SELECT COUNT(*) FROM intercambio) AS total_intercambios,
-       (SELECT COALESCE(SUM(horas), 0) FROM solicitud so JOIN intercambio i ON i.id_solicitud = so.id_solicitud) AS creditos_usados`
+       COUNT(i.id_intercambio) AS total_intercambios,
+       COALESCE(SUM(CASE WHEN ${esTodos ? "i.estado = 'COMPLETADO'" : '1 = 1'} THEN so.horas ELSE 0 END), 0) AS creditos_usados
+     FROM intercambio i
+     JOIN solicitud so ON so.id_solicitud = i.id_solicitud
+     ${esTodos ? '' : 'WHERE i.estado = ?'}`,
+    params
   );
 
   const porCategoria = await db.getAllAsync(
@@ -69,9 +77,10 @@ export const listarReportesAdmin = async () => {
      FROM categoria c
      LEFT JOIN servicio se ON se.id_categoria = c.id_categoria
      LEFT JOIN solicitud so ON so.id_servicio = se.id_servicio
-     LEFT JOIN intercambio i ON i.id_solicitud = so.id_solicitud
+     LEFT JOIN intercambio i ON i.id_solicitud = so.id_solicitud ${joinFiltro}
      GROUP BY c.id_categoria, c.nombre
-     ORDER BY intercambios DESC, c.nombre ASC`
+     ORDER BY intercambios DESC, c.nombre ASC`,
+    params
   );
 
   return { resumen, porCategoria };
@@ -138,10 +147,10 @@ export const resolverIntercambioAdmin = async ({ idIntercambio, accion, idAdmin 
        FROM intercambio i
        JOIN solicitud so ON so.id_solicitud = i.id_solicitud
        JOIN servicio se ON se.id_servicio = so.id_servicio
-       WHERE i.id_intercambio = ?`,
+       WHERE i.id_intercambio = ? AND i.estado = 'EN_REVISION'`,
       [idIntercambio]
     );
-    if (!det) throw new Error('Intercambio no encontrado.');
+    if (!det) throw new Error('El intercambio no existe o ya fue resuelto.');
 
     if (accion === 'PAGAR_VENDEDOR') {
       await db.runAsync(

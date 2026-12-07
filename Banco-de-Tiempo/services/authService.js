@@ -1,12 +1,15 @@
 import {
   buscarUsuarioPorCorreo,
-  buscarUsuarioPorId,
   insertarUsuarioConBienvenida,
   listarHabilidades,
   obtenerProximoIntercambioUsuario,
   obtenerResumenInicioUsuario,
 } from '../repositories/authRepository';
+import { procesarCobrosAutomaticos72h } from '../repositories/intercambiosRepository';
+import { hashPassword } from '../database/security';
 import { getCurrentUser, setCurrentUser } from '../database/session';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const iniciarSesion = async (correo, contrasena) => {
   if (!correo || correo.trim() === '') {
@@ -23,7 +26,9 @@ export const iniciarSesion = async (correo, contrasena) => {
   if (usuario.estado !== 1) {
     return { ok: false, error: 'Tu cuenta se encuentra inactiva o suspendida.' };
   }
-  if (usuario.contrasena !== contrasena) {
+
+  const hashIngresado = await hashPassword(contrasena);
+  if (usuario.contrasena !== hashIngresado) {
     return { ok: false, error: 'Contraseña incorrecta.' };
   }
 
@@ -35,23 +40,25 @@ export const registrarUsuario = async ({ nombre, correo, telefono, contrasena, h
   if (!nombre || nombre.trim().length < 2) {
     return { ok: false, error: 'El nombre debe tener al menos 2 caracteres.' };
   }
-  if (!correo || !correo.includes('@')) {
+  const correoLimpio = (correo || '').trim().toLowerCase();
+  if (!EMAIL_REGEX.test(correoLimpio)) {
     return { ok: false, error: 'Ingresa un correo electrónico válido (RN-001).' };
   }
   if (!contrasena || contrasena.length < 8) {
     return { ok: false, error: 'La contraseña debe tener mínimo 8 caracteres (RN-002).' };
   }
 
-  const existente = await buscarUsuarioPorCorreo(correo);
+  const existente = await buscarUsuarioPorCorreo(correoLimpio);
   if (existente) {
     return { ok: false, error: 'Este correo ya está registrado.' };
   }
 
+  const contrasenaHash = await hashPassword(contrasena);
   const usuario = await insertarUsuarioConBienvenida({
     nombre: nombre.trim(),
-    correo: correo.trim().toLowerCase(),
+    correo: correoLimpio,
     telefono: telefono ? telefono.trim() : null,
-    contrasena,
+    contrasena: contrasenaHash,
     habilidadesIds,
   });
 
@@ -64,14 +71,10 @@ export const obtenerCatalogoHabilidades = async () => {
 };
 
 export const obtenerDatosInicio = async () => {
-  let user = getCurrentUser();
-  if (!user) {
-    // Respaldo para abrir directamente la pestaña de inicio en desarrollo
-    user = await buscarUsuarioPorId(2);
-    if (user) setCurrentUser(user);
-  }
+  const user = getCurrentUser();
   if (!user) return null;
 
+  await procesarCobrosAutomaticos72h();
   const resumen = await obtenerResumenInicioUsuario(user.id_usuario);
   const proximo = await obtenerProximoIntercambioUsuario(user.id_usuario);
   return { usuario: user, resumen, proximo };

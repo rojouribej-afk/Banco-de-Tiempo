@@ -21,12 +21,18 @@ export function SelectServiceScreen({ embedded = false }) {
   const [selectedTag, setSelectedTag] = useState('Todas');
   const [categorias, setCategorias] = useState(['Todas']);
   const [services, setServices] = useState([]);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const cargar = useCallback(async () => {
-    const cats = await obtenerCategorias();
-    setCategorias(['Todas', ...cats.map((c) => c.nombre)]);
-    const lista = await explorarServicios(busqueda, selectedTag);
-    setServices(lista);
+    setErrorMsg('');
+    try {
+      const cats = await obtenerCategorias();
+      setCategorias(['Todas', ...cats.map((c) => c.nombre)]);
+      const lista = await explorarServicios(busqueda, selectedTag);
+      setServices(lista);
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudieron cargar los servicios.');
+    }
   }, [busqueda, selectedTag]);
 
   useFocusEffect(
@@ -36,8 +42,12 @@ export function SelectServiceScreen({ embedded = false }) {
   );
 
   const manejarFavorito = async (idServicio) => {
-    await toggleFavoritoServicio(idServicio);
-    cargar();
+    try {
+      await toggleFavoritoServicio(idServicio);
+      cargar();
+    } catch (e) {
+      setErrorMsg(e?.message || 'No se pudo actualizar favoritos.');
+    }
   };
 
   const ScreenContainer = embedded ? View : SafeAreaView;
@@ -75,6 +85,8 @@ export function SelectServiceScreen({ embedded = false }) {
           </View>
         </ScrollView>
 
+        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
         {services.length === 0 ? (
           <Text style={styles.emptyText}>No hay servicios disponibles con ese filtro.</Text>
         ) : (
@@ -96,7 +108,7 @@ export function SelectServiceScreen({ embedded = false }) {
                 </TouchableOpacity>
               </View>
               <Text style={styles.cardSubtitle}>
-                {item.ofrecido_por} · ★ {item.reputacion} · {item.horas} h · {item.modalidad}
+                {item.ofrecido_por} · ★ {item.reputacion ?? 'Nuevo'} · {item.horas} h · {item.modalidad}
               </Text>
             </TouchableOpacity>
           ))
@@ -143,4 +155,5 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark, flex: 1 },
   cardSubtitle: { fontSize: 11, color: COLORS.textMuted, marginTop: 4 },
   emptyText: { textAlign: 'center', color: COLORS.textMuted, marginTop: 24, fontSize: 13 },
+  errorText: { color: '#DC2626', fontSize: 12, fontWeight: '600', marginBottom: 10 },
 });
