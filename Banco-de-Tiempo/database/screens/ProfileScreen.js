@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { obtenerCatalogoHabilidades } from '../../services/authService';
 import { actualizarPerfilActual, obtenerPerfilActual } from '../../services/profileService';
@@ -121,7 +121,7 @@ export function ProfileScreen({ showBackButton = true }) {
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Mi perfil</Text>
       </View>

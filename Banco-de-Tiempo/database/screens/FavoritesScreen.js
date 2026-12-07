@@ -1,13 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import {
   Alert,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { obtenerFavoritos } from '../../services/intercambiosService';
 import { toggleFavoritoServicio } from '../../services/serviciosService';
@@ -55,7 +55,7 @@ export function FavoritesScreen({ showBackButton = true }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Mis favoritos</Text>
       </View>

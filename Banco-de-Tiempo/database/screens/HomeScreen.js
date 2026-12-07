@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import {
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { obtenerDatosInicio } from '../../services/authService';
 import { clearCurrentUser } from '../session';
@@ -67,7 +67,7 @@ export function HomeScreen() {
   const nombreCorto = datos?.resumen?.nombre?.split(' ')[0] || 'Usuario';
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Inicio</Text>
         <TouchableOpacity onPress={cerrarSesion} style={styles.logoutBtn} hitSlop={10}>

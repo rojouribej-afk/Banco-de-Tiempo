@@ -13,12 +13,12 @@
     "android": {
       "package": "com.bancodetiempo.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/android-icon-foreground.png",
+        "foregroundImage": "./assets/icono.png",
         "backgroundColor": "#0D253F"
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/icono.png"
     },
     "plugins": [
       "expo-router",
