@@ -1,8 +1,8 @@
-import { RequestServiceScreen } from '../database/screens/RequestServiceScreen';
 import { Redirect } from 'expo-router';
+import { RequestServiceScreen } from '../database/screens/RequestServiceScreen';
 import { getCurrentUser } from '../database/session';
 
-if (!getCurrentUser()) return <Redirect href="/" />;
 export default function PedirServicio() {
+  if (!getCurrentUser()) return <Redirect href="/" />;
   return <RequestServiceScreen />;
 }

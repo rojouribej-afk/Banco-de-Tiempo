@@ -1,8 +1,8 @@
-import { UploadServiceScreen } from '../database/screens/UploadServiceScreen';
 import { Redirect } from 'expo-router';
+import { UploadServiceScreen } from '../database/screens/UploadServiceScreen';
 import { getCurrentUser } from '../database/session';
 
-if (!getCurrentUser()) return <Redirect href="/" />;
 export default function SubirServicio() {
+  if (!getCurrentUser()) return <Redirect href="/" />;
   return <UploadServiceScreen />;
 }

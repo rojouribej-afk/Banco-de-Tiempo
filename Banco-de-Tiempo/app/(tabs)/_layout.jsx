@@ -1,10 +1,11 @@
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { getCurrentUser } from '../../database/session';
+import { useSessionUser } from '../../database/session';
 
 export default function TabsLayout() {
-  if (!getCurrentUser()) {
-    return <Redirect href="/" />;
+  const user = useSessionUser();
+  if (!user) {
+    return <Redirect href="/login" />;
   }
 
   return (

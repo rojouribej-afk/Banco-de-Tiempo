@@ -1,8 +1,8 @@
-import { CashOutServiceScreen } from '../database/screens/CashOutServiceScreen';
 import { Redirect } from 'expo-router';
+import { CashOutServiceScreen } from '../database/screens/CashOutServiceScreen';
 import { getCurrentUser } from '../database/session';
 
-if (!getCurrentUser()) return <Redirect href="/" />;
 export default function Cobrar() {
+  if (!getCurrentUser()) return <Redirect href="/" />;
   return <CashOutServiceScreen />;
 }

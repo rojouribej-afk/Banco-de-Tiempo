@@ -1,8 +1,8 @@
-import { PayServiceScreen } from '../database/screens/PayServiceScreen';
 import { Redirect } from 'expo-router';
+import { PayServiceScreen } from '../database/screens/PayServiceScreen';
 import { getCurrentUser } from '../database/session';
 
-if (!getCurrentUser()) return <Redirect href="/" />;
 export default function Pagar() {
+  if (!getCurrentUser()) return <Redirect href="/" />;
   return <PayServiceScreen />;
 }

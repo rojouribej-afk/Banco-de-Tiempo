@@ -31,14 +31,17 @@ export function AdminDashboardScreen() {
 
   const salir = () => {
     clearCurrentUser();
-    router.replace('/');
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace('/login');
   };
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.headerAdmin}>
         <Text style={styles.headerTitle}>Panel de administración</Text>
-        <TouchableOpacity onPress={salir} style={styles.logoutBtn}>
+        <TouchableOpacity onPress={salir} style={styles.logoutBtn} hitSlop={10}>
           <Text style={styles.logoutText}>Salir</Text>
         </TouchableOpacity>
       </View>
@@ -102,7 +105,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
-  logoutBtn: { position: 'absolute', right: 16 },
+  logoutBtn: { position: 'absolute', right: 12, paddingHorizontal: 8, paddingVertical: 6, zIndex: 10 },
   logoutText: { color: COLORS.white, fontSize: 12, fontWeight: '600' },
   container: { padding: 20 },
   welcome: { fontSize: 18, fontWeight: '800', color: COLORS.navy, marginBottom: 16 },

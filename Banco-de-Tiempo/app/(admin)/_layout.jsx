@@ -1,10 +1,10 @@
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { getCurrentUser } from '../../database/session';
+import { useSessionUser } from '../../database/session';
 
 export default function AdminTabsLayout() {
-  const user = getCurrentUser();
-  if (!user) return <Redirect href="/" />;
+  const user = useSessionUser();
+  if (!user) return <Redirect href="/login" />;
   if (user.rol_nombre !== 'Administrador') return <Redirect href="/(tabs)" />;
 
   return (

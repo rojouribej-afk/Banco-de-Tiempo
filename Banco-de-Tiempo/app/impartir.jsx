@@ -1,9 +1,8 @@
-import { TeachServiceScreen } from '../database/screens/TeachServiceScreen';
 import { Redirect } from 'expo-router';
+import { TeachServiceScreen } from '../database/screens/TeachServiceScreen';
 import { getCurrentUser } from '../database/session';
 
-if (!getCurrentUser()) return <Redirect href="/" />;
 export default function Impartir() {
+  if (!getCurrentUser()) return <Redirect href="/" />;
   return <TeachServiceScreen />;
 }
-x

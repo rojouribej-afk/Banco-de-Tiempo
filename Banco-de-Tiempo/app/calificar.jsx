@@ -1,8 +1,8 @@
-import { RateServiceScreen } from '../database/screens/RateServiceScreen';
 import { Redirect } from 'expo-router';
+import { RateServiceScreen } from '../database/screens/RateServiceScreen';
 import { getCurrentUser } from '../database/session';
 
-if (!getCurrentUser()) return <Redirect href="/" />;
 export default function Calificar() {
+  if (!getCurrentUser()) return <Redirect href="/" />;
   return <RateServiceScreen />;
 }

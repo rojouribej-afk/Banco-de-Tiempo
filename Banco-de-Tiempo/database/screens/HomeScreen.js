@@ -21,7 +21,7 @@ export function HomeScreen() {
     try {
       const res = await obtenerDatosInicio();
       if (!res) {
-        router.replace('/');
+        router.replace('/login');
         return;
       }
       setDatos(res);
@@ -38,13 +38,15 @@ export function HomeScreen() {
 
   const cerrarSesion = () => {
     clearCurrentUser();
-    router.replace('/');
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace('/login');
   };
 
   const abrirProximoIntercambio = () => {
     if (!datos?.proximo || !datos?.usuario) return;
     const esVendedor = datos.proximo.id_vendedor === datos.usuario.id_usuario;
-
     if (esVendedor) {
       router.push({
         pathname: '/impartir',
@@ -52,7 +54,6 @@ export function HomeScreen() {
       });
       return;
     }
-
     if (datos.proximo.estado === 'IMPARTIDO') {
       router.push({
         pathname: '/pagar',
@@ -60,7 +61,6 @@ export function HomeScreen() {
       });
       return;
     }
-
     router.push({ pathname: '/(tabs)/historial', params: { section: 'incompletos' } });
   };
 
@@ -70,7 +70,7 @@ export function HomeScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Inicio</Text>
-        <TouchableOpacity onPress={cerrarSesion} style={styles.logoutBtn}>
+        <TouchableOpacity onPress={cerrarSesion} style={styles.logoutBtn} hitSlop={10}>
           <Text style={styles.logoutText}>Salir</Text>
         </TouchableOpacity>
       </View>
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
-  logoutBtn: { position: 'absolute', right: 16 },
+  logoutBtn: { position: 'absolute', right: 12, paddingHorizontal: 8, paddingVertical: 6, zIndex: 10 },
   logoutText: { color: COLORS.white, fontSize: 12, fontWeight: '600' },
   container: { padding: 20 },
   welcome: { fontSize: 20, fontWeight: '800', color: COLORS.navy, marginBottom: 16 },
