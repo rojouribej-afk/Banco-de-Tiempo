@@ -16,7 +16,6 @@ export const listarServiciosActivos = async ({ idUsuarioActual, busqueda = '', c
     whereExtra += ' AND c.nombre = ?';
     params.push(categoria);
   }
-
   if (busqueda && busqueda.trim() !== '') {
     whereExtra += ' AND (se.nombre LIKE ? OR c.nombre LIKE ? OR u.nombre LIKE ?)';
     const term = `%${busqueda.trim()}%`;
@@ -88,6 +87,26 @@ export const obtenerServicioPorId = async (idServicio) => {
   );
 };
 
+export const listarResenasPorVendedor = async (idVendedor) => {
+  const db = await getDb();
+  return await db.getAllAsync(
+    `SELECT ca.id_calificacion AS id,
+            re.nombre AS reviewer,
+            se.nombre AS servicio,
+            ca.estrellas,
+            ca.comentario,
+            ca.fecha
+     FROM calificacion ca
+     JOIN usuario re ON re.id_usuario = ca.id_usuario
+     JOIN intercambio i ON i.id_intercambio = ca.id_intercambio
+     JOIN solicitud so ON so.id_solicitud = i.id_solicitud
+     JOIN servicio se ON se.id_servicio = so.id_servicio
+     WHERE se.id_usuario = ? AND i.estado = 'COMPLETADO'
+     ORDER BY ca.fecha DESC, ca.id_calificacion DESC`,
+    [idVendedor]
+  );
+};
+
 export const listarServiciosPorUsuario = async (idUsuario) => {
   const db = await getDb();
   return await db.getAllAsync(
@@ -124,12 +143,10 @@ export const alternarFavorito = async (idUsuario, idServicio) => {
     'SELECT id_favorito FROM favorito WHERE id_usuario = ? AND id_servicio = ?',
     [idUsuario, idServicio]
   );
-
   if (existe) {
     await db.runAsync('DELETE FROM favorito WHERE id_favorito = ?', [existe.id_favorito]);
     return false;
   }
-
   await db.runAsync(
     'INSERT INTO favorito (id_usuario, id_servicio) VALUES (?, ?)',
     [idUsuario, idServicio]

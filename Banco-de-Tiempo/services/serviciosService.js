@@ -2,6 +2,7 @@ import {
   alternarFavorito,
   insertarServicio,
   listarCategoriasActivas,
+  listarResenasPorVendedor,
   listarServiciosActivos,
   listarServiciosPorUsuario,
   obtenerServicioPorId,
@@ -18,7 +19,10 @@ export const explorarServicios = async (busqueda = '', categoria = 'Todas') => {
 };
 
 export const obtenerDetalleServicio = async (idServicio) => {
-  return await obtenerServicioPorId(Number(idServicio));
+  const servicio = await obtenerServicioPorId(Number(idServicio));
+  if (!servicio) return null;
+  const resenas = await listarResenasPorVendedor(servicio.id_usuario);
+  return { ...servicio, resenas };
 };
 
 export const obtenerMisServicios = async () => {
@@ -58,7 +62,6 @@ export const publicarServicio = async ({
     modalidad,
     disponibilidad: disponibilidad ? disponibilidad.trim() : null,
   });
-
   return { ok: true, idServicio };
 };
 

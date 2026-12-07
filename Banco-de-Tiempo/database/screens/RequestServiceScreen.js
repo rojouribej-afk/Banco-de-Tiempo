@@ -63,15 +63,17 @@ export function RequestServiceScreen() {
         horas,
         mensaje,
       });
-
       if (!res.ok) {
         setErrorMsg(res.error);
         Alert.alert('No se pudo enviar', res.error);
         return;
       }
-
       Alert.alert('Solicitud enviada', 'El prestador revisará tu solicitud.');
-      router.dismissAll();
+      if (router.canDismiss()) {
+        router.dismissAll();
+      } else {
+        router.back();
+      }
     } catch (e) {
       const msg = e?.message || 'Error al enviar la solicitud.';
       setErrorMsg(msg);
@@ -104,13 +106,25 @@ export function RequestServiceScreen() {
     );
   }
 
+  const resenas = servicio.resenas || [];
+
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{servicio.nombre}</Text>
         <Text style={styles.author}>
           {servicio.ofrecido_por} · ★ {servicio.reputacion ?? 'Nuevo'} · {servicio.intercambios_totales} intercambios
         </Text>
+
+        <View style={styles.infoBox}>
+          <Text style={styles.infoMeta}>
+            {servicio.categoria} · {servicio.modalidad}
+            {servicio.disponibilidad ? ` · ${servicio.disponibilidad}` : ''}
+          </Text>
+          {servicio.descripcion ? (
+            <Text style={styles.infoDesc}>{servicio.descripcion}</Text>
+          ) : null}
+        </View>
 
         <Text style={styles.label}>Fecha y hora programada (YYYY-MM-DD HH:MM:SS)</Text>
         <TextInput style={styles.input} value={fecha} onChangeText={setFecha} />
@@ -150,6 +164,30 @@ export function RequestServiceScreen() {
         >
           <Text style={styles.btnSubmitText}>{enviando ? 'Enviando...' : 'Enviar solicitud'}</Text>
         </TouchableOpacity>
+
+        <Text style={styles.reviewsTitle}>
+          Reseñas de {servicio.ofrecido_por} ({resenas.length})
+        </Text>
+        {resenas.length === 0 ? (
+          <Text style={styles.emptyReviews}>Este prestador aún no tiene reseñas escritas.</Text>
+        ) : (
+          resenas.map((item) => (
+            <View key={item.id} style={styles.reviewCard}>
+              <View style={styles.reviewHeader}>
+                <View style={styles.reviewHeading}>
+                  <Text style={styles.reviewer}>{item.reviewer}</Text>
+                  <Text style={styles.reviewService}>{item.servicio}</Text>
+                </View>
+                <Text style={styles.reviewDate}>{item.fecha?.slice(0, 10)}</Text>
+              </View>
+              <Text style={styles.reviewStars}>
+                {'★'.repeat(item.estrellas)}
+                {'☆'.repeat(5 - item.estrellas)}
+              </Text>
+              {item.comentario ? <Text style={styles.reviewComment}>{item.comentario}</Text> : null}
+            </View>
+          ))
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -159,7 +197,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.white },
   container: { padding: 22 },
   title: { fontSize: 18, fontWeight: '800', color: COLORS.navy },
-  author: { fontSize: 12, color: COLORS.textMuted, marginBottom: 14, marginTop: 2 },
+  author: { fontSize: 12, color: COLORS.textMuted, marginBottom: 12, marginTop: 2 },
+  infoBox: {
+    backgroundColor: COLORS.cardBg,
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 10,
+  },
+  infoMeta: { fontSize: 11, fontWeight: '700', color: COLORS.navy },
+  infoDesc: { fontSize: 12, color: COLORS.textDark, marginTop: 4, lineHeight: 17 },
   label: { fontSize: 11, fontWeight: '600', color: COLORS.textMuted, marginTop: 10, marginBottom: 4 },
   input: {
     borderWidth: 1,
@@ -178,7 +224,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 14,
   },
   btnDisabled: { opacity: 0.6 },
   btnSubmitText: { color: COLORS.white, fontWeight: '700', fontSize: 14 },
@@ -191,4 +237,32 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   btnBackText: { color: COLORS.navy, fontWeight: '700', fontSize: 13 },
+  reviewsTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.navy,
+    marginTop: 22,
+    marginBottom: 10,
+  },
+  emptyReviews: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    backgroundColor: COLORS.cardBg,
+    borderRadius: 8,
+    padding: 12,
+  },
+  reviewCard: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 9,
+    padding: 12,
+    marginBottom: 8,
+  },
+  reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  reviewHeading: { flex: 1, paddingRight: 8 },
+  reviewer: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  reviewService: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  reviewDate: { fontSize: 11, color: COLORS.textMuted },
+  reviewStars: { color: COLORS.wine, fontSize: 14, letterSpacing: 1, marginTop: 6 },
+  reviewComment: { fontSize: 12, color: COLORS.textDark, lineHeight: 17, marginTop: 4 },
 });

@@ -83,7 +83,18 @@ export const listarReportesAdmin = async (filtroEstado = 'Todos') => {
     params
   );
 
-  return { resumen, porCategoria };
+  const sistema = await db.getFirstAsync(
+    `SELECT
+       (SELECT COUNT(*) FROM usuario WHERE estado = 1) AS usuarios_activos,
+       (SELECT COUNT(*) FROM usuario WHERE estado = 0) AS usuarios_suspendidos,
+       (SELECT COUNT(*) FROM servicio WHERE estado = 'ACTIVO') AS servicios_activos,
+       (SELECT COUNT(*) FROM solicitud WHERE estado = 'PENDIENTE') AS solicitudes_pendientes,
+       (SELECT COUNT(*) FROM intercambio WHERE estado = 'COMPLETADO') AS intercambios_completados,
+       (SELECT COUNT(*) FROM intercambio WHERE estado = 'EN_REVISION') AS intercambios_en_revision,
+       (SELECT COALESCE(SUM(cantidad), 0) FROM movimiento_credito) AS creditos_circulacion`
+  );
+
+  return { resumen, porCategoria, sistema };
 };
 
 export const listarCategoriasAdmin = async () => {
@@ -111,6 +122,37 @@ export const alternarEstadoCategoria = async (idCategoria, estadoActual) => {
   const db = await getDb();
   const nuevoEstado = estadoActual === 1 ? 0 : 1;
   await db.runAsync('UPDATE categoria SET estado = ? WHERE id_categoria = ?', [nuevoEstado, idCategoria]);
+};
+
+export const listarHabilidadesAdmin = async () => {
+  const db = await getDb();
+  return await db.getAllAsync(
+    `SELECT h.id_habilidad, h.id_categoria, h.nombre, h.descripcion,
+            c.nombre AS categoria_nombre, c.estado AS categoria_estado
+     FROM habilidad h
+     JOIN categoria c ON c.id_categoria = h.id_categoria
+     ORDER BY c.nombre ASC, h.nombre ASC`
+  );
+};
+
+export const existeHabilidadEnCategoria = async (idCategoria, nombre) => {
+  const db = await getDb();
+  const row = await db.getFirstAsync(
+    `SELECT id_habilidad
+     FROM habilidad
+     WHERE id_categoria = ? AND LOWER(TRIM(nombre)) = LOWER(TRIM(?))`,
+    [idCategoria, nombre]
+  );
+  return Boolean(row);
+};
+
+export const insertarHabilidad = async ({ idCategoria, nombre, descripcion }) => {
+  const db = await getDb();
+  const res = await db.runAsync(
+    'INSERT INTO habilidad (id_categoria, nombre, descripcion) VALUES (?, ?, ?)',
+    [idCategoria, nombre, descripcion || null]
+  );
+  return res.lastInsertRowId;
 };
 
 export const listarIntercambiosAdmin = async (filtro = 'En revisión') => {

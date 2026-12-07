@@ -1,8 +1,11 @@
 import {
   actualizarUsuarioAdmin,
   alternarEstadoCategoria,
+  existeHabilidadEnCategoria,
   insertarCategoria,
+  insertarHabilidad,
   listarCategoriasAdmin,
+  listarHabilidadesAdmin,
   listarIntercambiosAdmin,
   listarReportesAdmin,
   listarUsuariosAdmin,
@@ -84,6 +87,39 @@ export const cambiarEstadoCategoriaAdmin = async (idCategoria, estadoActual) => 
   requireAdminUser();
   await alternarEstadoCategoria(Number(idCategoria), Number(estadoActual));
   return { ok: true };
+};
+
+export const obtenerHabilidadesAdmin = async () => {
+  requireAdminUser();
+  return await listarHabilidadesAdmin();
+};
+
+export const crearHabilidadAdmin = async ({ idCategoria, nombre, descripcion = '' }) => {
+  requireAdminUser();
+  const catId = Number(idCategoria);
+  if (!Number.isInteger(catId) || catId <= 0) {
+    return { ok: false, error: 'Selecciona una categoría válida para la habilidad.' };
+  }
+  const nombreLimpio = nombre ? nombre.trim() : '';
+  if (nombreLimpio.length < 2) {
+    return { ok: false, error: 'El nombre de la habilidad debe tener al menos 2 caracteres.' };
+  }
+
+  const duplicada = await existeHabilidadEnCategoria(catId, nombreLimpio);
+  if (duplicada) {
+    return { ok: false, error: 'Ya existe esa habilidad en la categoría seleccionada.' };
+  }
+
+  try {
+    await insertarHabilidad({
+      idCategoria: catId,
+      nombre: nombreLimpio,
+      descripcion: descripcion ? descripcion.trim() : '',
+    });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'No se pudo guardar la habilidad.' };
+  }
 };
 
 export const obtenerIntercambiosAdmin = async (filtro = 'En revisión') => {

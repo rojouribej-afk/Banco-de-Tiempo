@@ -38,7 +38,8 @@
           "backgroundColor": "#0D253F",
           "image": "./assets/splash-icon.png"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "router": {
